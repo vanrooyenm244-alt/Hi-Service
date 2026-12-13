@@ -6,7 +6,6 @@ var HI_MIGRATION_TARGETS_ = {
   Timesheets: '1sbNYYAA2kXA7net9MEeduOGNOtk3hjyBIoJfeVbDovU'
 };
 function hiTargetSpreadsheet_(name) {
-  if(name===HI_TIME_SHEET)return SpreadsheetApp.getActiveSpreadsheet(); // Timesheet migration separate
   var id=HI_MIGRATION_TARGETS_[name];
   if(!id) throw new Error('Missing explicit Hi Service Sheet route: '+name);
   return SpreadsheetApp.openById(id);
