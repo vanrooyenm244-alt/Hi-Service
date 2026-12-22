@@ -1,7 +1,9 @@
 {
-  "version": "hi-service-v69-calendar-confirm",
-  "date": "2026-11-09",
+  "version": "hi-service-v70-field-workflow",
+  "date": "2026-12-22",
   "changes": [
+    "Google Maps address search in job booking.",
+    "Improved foreground contrast in light and dark themes.",
     "Calendar opens with the month view; Google Calendar bookings are stored centrally under mjflagship@gmail.com and read back with updates and cancellation.",
     "Booking details include editing, all-day/multiple-day work and repeating bookings.",
     "Google connection failures are shown explicitly while the TimeTree archive remains available.",
