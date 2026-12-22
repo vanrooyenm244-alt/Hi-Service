@@ -7,16 +7,22 @@
   function showDetails(e){if(!e)return;if(window.AppCalendarTools){$('hiCalDetailCard').classList.add('hidden');return AppCalendarTools.open(e);}$('hiCalDetails').textContent=TimeTreeCalendar.details(e);$('hiCalSource').hidden=!e.sourceUrl;if(e.sourceUrl)$('hiCalSource').href=e.sourceUrl;$('hiCalDetailCard').classList.remove('hidden');$('hiCalDetailCard').scrollIntoView({behavior:'smooth',block:'nearest'});}
   function renderGlobalSearch(all,q){var grid=$('hiCalGrid'),visible=all.filter(e=>TimeTreeCalendar.visible(e,'Hi Service',S)).filter(e=>!q||[e.customer,e.title,e.name,e.site,e.address].filter(Boolean).join(' ').toLocaleLowerCase().indexOf(q)!==-1).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));grid.replaceChildren();if(!visible.length){grid.textContent='No bookings match your search.';return;}var list=document.createElement('div');list.className='cal-agenda';visible.forEach(e=>{var row=document.createElement('div');row.className='cal-booking';var button=document.createElement('button');button.type='button';button.className='cal-event';button.setAttribute('data-hi-event',e.id);var date=document.createElement('small');date.textContent=[e.date,e.startTime||e.time].filter(Boolean).join(' · ');var name=document.createElement('strong');name.textContent=e.customer||e.title||e.name||e.jobType||'Booking';var address=document.createElement('small');address.textContent=[e.jobType,e.technician,e.site||e.address].filter(Boolean).join(' · ');button.append(date,name,address);button.addEventListener('click',()=>showDetails(e));row.appendChild(button);list.appendChild(row);});grid.appendChild(list);}
   function loadSearchAll(){var who=owner();if(searchCache&&searchCache.owner===who&&Date.now()-searchCache.at<120000)return Promise.resolve(searchCache.events);if(searchInflight&&searchInflight.owner===who)return searchInflight.promise;$('hiCalGrid').textContent='Searching all bookings…';var request=apiGet('hiCalendar',{}).then(j=>{if(owner()!==who||!hiCan('calendar.view'))return;if(!Array.isArray(j.events))throw Error('Invalid calendar response');searchCache={owner:who,events:j.events,at:Date.now()};if(String($('hiCalSearch').value||'').trim())render();else render();return j.events;}).catch(e=>{if(owner()===who&&String($('hiCalSearch').value||'').trim())$('hiCalGrid').textContent='Could not search all bookings: '+e.message;}).finally(()=>{if(searchInflight&&searchInflight.promise===request)searchInflight=null;});searchInflight={owner:who,promise:request};return request;}
+  function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function activeDate(){return day?new Date(day+'T12:00:00'):new Date();}
+  function chooseDate(d){day=dateKey(d);month=new Date(d.getFullYear(),d.getMonth(),1);$('hiCalJump').value=day;}
+  function weekStart(d){var x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
   function render(){
     var query=String($('hiCalSearch').value||'').trim().toLocaleLowerCase();
     if(query){$('hiCalTitle').textContent='Search results';if(searchCache&&searchCache.owner===owner()&&Date.now()-searchCache.at<120000){renderGlobalSearch(searchCache.events,query);return;}loadSearchAll();return;}
     $('hiCalTitle').textContent=month.toLocaleString(undefined,{month:'long',year:'numeric'});
     var visible=events.filter(e=>TimeTreeCalendar.visible(e,'Hi Service',S));
-    var view=TimeTreeCalendar.layout(visible,month,mode,'data-hi-event',day);
+    var view;
+    if(mode==='week'){var start=weekStart(activeDate()),end=new Date(start);end.setDate(end.getDate()+6);$('hiCalTitle').textContent=start.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' – '+end.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});view={html:'',errors:[]};for(var i=0;i<7;i++){var d=new Date(start);d.setDate(d.getDate()+i);var k=dateKey(d),v=TimeTreeCalendar.layout(visible,d,'day','data-hi-event',k);view.html+='<section class="cal-week-day"><button class="btn" data-cal-day="'+k+'">'+d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})+'</button>'+v.html+'</section>';view.errors=view.errors.concat(v.errors);}}
+    else view=TimeTreeCalendar.layout(visible,month,mode,'data-hi-event',day);
     if(mode==='day')$('hiCalTitle').textContent=new Date(day+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
     $('hiCalGrid').innerHTML=view.html;
-    $('hiCalGrid').querySelectorAll('[data-cal-day]').forEach(b=>b.onclick=()=>{day=b.dataset.calDay;mode='day';render();});
-    $('hiCalAgenda').setAttribute('aria-pressed',String(mode==='agenda'));$('hiCalMonth').setAttribute('aria-pressed',String(mode==='month'));
+    $('hiCalGrid').querySelectorAll('[data-cal-day]').forEach(b=>b.onclick=()=>{chooseDate(new Date(b.dataset.calDay+'T12:00:00'));mode='day';loadHiCalendar();});
+    $('hiCalAgenda').setAttribute('aria-pressed',String(mode==='agenda'));$('hiCalMonth').setAttribute('aria-pressed',String(mode==='month'));$('hiCalWeek').setAttribute('aria-pressed',String(mode==='week'));$('hiCalDay').setAttribute('aria-pressed',String(mode==='day'));
     if(view.errors.length)$('hiCalMsg').textContent='Some repeating bookings need review: '+view.errors.join('; ');
     $('hiCalGrid').querySelectorAll('[data-hi-event]').forEach(b=>b.onclick=()=>showDetails(events.find(e=>e.id===b.dataset.hiEvent)));
   }
@@ -73,10 +79,13 @@
     inflight={owner:who,rangeKey:rangeKey,promise:request};return request;
   };
   var searchBox=$('hiCalSearch');if(searchBox&&typeof searchBox.addEventListener==='function')searchBox.addEventListener('input',render);
-  $('hiCalPrev').onclick=()=>{month.setDate(1);month.setMonth(month.getMonth()-1);if(mode==='day')mode='month';loadHiCalendar();};
-  $('hiCalNext').onclick=()=>{month.setDate(1);month.setMonth(month.getMonth()+1);if(mode==='day')mode='month';loadHiCalendar();};
-  $('hiCalToday').onclick=()=>{month=new Date();day=month.toISOString().slice(0,10);if(mode==='day')mode='month';loadHiCalendar();};$('hiCalRefresh').onclick=()=>{searchCache=null;loadHiCalendar(true);};
-  $('hiCalAgenda').onclick=()=>{mode='month';loadHiCalendar();};$('hiCalMonth').onclick=()=>{mode='month';render();};
+  function move(n){if(mode==='day'||mode==='week'){var d=activeDate();d.setDate(d.getDate()+n*(mode==='week'?7:1));chooseDate(d);}else{month.setDate(1);month.setMonth(month.getMonth()+n);day=dateKey(month);$('hiCalJump').value=day;}loadHiCalendar();}
+  $('hiCalPrev').onclick=()=>move(-1);$('hiCalNext').onclick=()=>move(1);
+  $('hiCalToday').onclick=()=>{chooseDate(new Date());loadHiCalendar();};$('hiCalRefresh').onclick=()=>{searchCache=null;loadHiCalendar(true);};
+  $('hiCalAgenda').onclick=()=>{mode='agenda';loadHiCalendar();};$('hiCalMonth').onclick=()=>{mode='month';loadHiCalendar();};
+  $('hiCalWeek').onclick=()=>{mode='week';chooseDate(day?activeDate():new Date(month.getFullYear(),month.getMonth(),month.getMonth()===new Date().getMonth()&&month.getFullYear()===new Date().getFullYear()?new Date().getDate():1));loadHiCalendar();};
+  $('hiCalDay').onclick=()=>{mode='day';chooseDate(day?activeDate():new Date());loadHiCalendar();};
+  $('hiCalJump').onchange=e=>{if(!e.target.value)return;chooseDate(new Date(e.target.value+'T12:00:00'));mode='day';$('hiCalSearch').value='';loadHiCalendar();};$('hiCalJump').value=dateKey(new Date());
   $('hiCalClose').onclick=()=>$('hiCalDetailCard').classList.add('hidden');
   window.addEventListener('load',function(){if(S&&S.username&&hiCan('calendar.view'))loadHiCalendar();});
   var todayRead=null,todayAt=0,todayOwner='';

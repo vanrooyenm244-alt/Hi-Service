@@ -18,7 +18,7 @@ const SHELL = ["./app-calendar-tools.js?release=calendar-google-20261109-confirm
   "./hi-app-updates-v31.js?release=hi-service-v73-smart-quote",
   "./vendor/rrule.min.js",
   "./timetree-calendar.8f9594366230.js",
-  "./calendar.7d090dfdce44.js?release=hi-service-v73-smart-quote",
+  "./calendar.97907bc35f7c.js",
   "./hi-quote-pdf.js?release=hi-service-v73-smart-quote",
   "./hi-smart-quotes.js?release=hi-service-v73-smart-quote",
   "./ops-theme.css?release=20261029",
