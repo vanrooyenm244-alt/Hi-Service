@@ -1,5 +1,5 @@
 /* Atomic app shell. Versioned assets keep open pages consistent during updates. */
-const CACHE = 'hi-service-v72-maps-connected';
+const CACHE = 'hi-service-v73-smart-quote';
 const SHELL = ["./app-calendar-tools.js?release=calendar-google-20261109-confirm",
   "./quote-job-calendar.js?release=20261104-step1-query",
   "./schedule-jobs.js?release=calendar-google-20261109",
@@ -15,10 +15,12 @@ const SHELL = ["./app-calendar-tools.js?release=calendar-google-20261109-confirm
   "./stock-import.js?release=hi-service-v40-attendance-po",
   "./stock-count.js",
   "./attendance-review.js?release=hi-service-v40-attendance-po",
-  "./hi-app-updates-v31.js?release=hi-service-v72-maps-connected",
+  "./hi-app-updates-v31.js?release=hi-service-v73-smart-quote",
   "./vendor/rrule.min.js",
   "./timetree-calendar.8f9594366230.js",
-  "./calendar.7d090dfdce44.js",
+  "./calendar.7d090dfdce44.js?release=hi-service-v73-smart-quote",
+  "./hi-quote-pdf.js?release=hi-service-v73-smart-quote",
+  "./hi-smart-quotes.js?release=hi-service-v73-smart-quote",
   "./ops-theme.css?release=20261029",
   "./ops-theme.js?release=20261029",
   "./po-inventory.js?release=hi-service-v40-attendance-po",
@@ -76,6 +78,7 @@ self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;
  const url=new URL(event.request.url);
  if(url.origin!==self.location.origin)return;
+ if(url.pathname.endsWith('/services.html'))return;
  const exact=SHELL.some(p=>new URL(p,self.registration.scope).href===url.href);
  if(event.request.mode==='navigate'&&!url.search){
   event.respondWith((async()=>{const cache=await caches.open(CACHE),saved=await cache.match('./index.html');if(saved)return saved;const response=await fetch(event.request,{cache:'no-store'});if(!response.ok)throw Error('Navigation failed.');return response;})());
