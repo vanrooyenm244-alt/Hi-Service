@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v74-smart-quote",
-  "date": "2026-12-22",
+  "version": "hi-service-v75-quote-acceptance",
+  "date": "2026-12-23",
   "changes": [
+    "Shared Xero issue and revision-specific customer acceptance PDF, account permission verification by POST, and acceptance status/inbox. Requires the matching shared Apps Script backend.",
     "Hi Service smart quotes: 13 guided recipes and 78 Sheet2 selling prices; uncertain VAT marked for verification, no automatic markup.",
     "Separate Hi Service quote draft/catalogue workbook, customer PDF with clickable cross-service advert and QR code.",
     "Week/day calendar views, jump to date and personalised greeting.",
