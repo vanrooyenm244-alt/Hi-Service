@@ -8,13 +8,13 @@
  var add=document.createElement('button');add.type='button';add.textContent='+ Book selected day';add.className='btn';
  var check=document.createElement('button');check.type='button';check.className='btn';check.textContent='Check Google Calendar';
  var link=document.createElement('a');link.href='https://calendar.google.com/calendar?authuser=mjflagship%40gmail.com';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Google Calendar ↗';
- toolbar.append(add,check,link);host.append(toolbar);
- var status=document.createElement('p');status.setAttribute('role','status');host.append(status);
+ toolbar.append(add,check,link);var grid=host.querySelector('#hiCalGrid');if(grid)grid.before(toolbar);else host.append(toolbar);
+ var status=document.createElement('p');status.setAttribute('role','status');if(grid)grid.before(status);else host.append(status);
  var detail=document.createElement('section');detail.className='cal-details';detail.hidden=true;
  var title=document.createElement('h3'),text=document.createElement('pre');text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:inherit';
  var actions=document.createElement('div');actions.className='cal-toolbar';detail.append(title,text,actions);host.append(detail);
  host.addEventListener('click',function(event){var day=event.target.closest&&event.target.closest('[data-cal-day]');if(day)selectedDay=day.getAttribute('data-cal-day');});
- add.onclick=function(){if(bridge.allowed())bridge.newOnDay(selectedDay);};
+ add.onclick=function(){if(!bridge.allowed()){status.textContent='You do not have calendar scheduling permission. Ask an admin to enable Calendar — schedule / change jobs.';return;}try{var jump=document.getElementById('hiCalJump');bridge.newOnDay(jump&&jump.value||selectedDay);status.textContent='';}catch(e){status.textContent='Could not open booking: '+String(e.message||e);}};
  check.onclick=async function(){check.disabled=true;status.textContent='Checking Google Calendar…';try{var r=await bridge.read({action:'googleCalendarStatus',company:bridge.company});if(r.ok===false)throw Error(r.error||'Connection failed');status.textContent='Connected to '+r.calendarId+' · '+(r.name||'Google Calendar');}catch(e){status.textContent=String(e.message||e);}finally{check.disabled=false;}};
  function button(label,action){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=action;actions.append(b);return b;}
  root.AppCalendarTools={open:function(event){

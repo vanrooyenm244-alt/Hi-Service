@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v76-quote-acceptance",
+  "version": "hi-service-v77-calendar-booking",
   "date": "2026-12-23",
   "changes": [
+    "Schedule Job and Book selected day open the same booking form, using the selected calendar date, showing permission errors and refreshing the booked date after saving.",
     "Shared Xero issue and revision-specific customer acceptance PDF, account permission verification by POST, and acceptance status/inbox. Requires the matching shared Apps Script backend.",
     "Hi Service smart quotes: 13 guided recipes and 78 Sheet2 selling prices; uncertain VAT marked for verification, no automatic markup.",
     "Separate Hi Service quote draft/catalogue workbook, customer PDF with clickable cross-service advert and QR code.",
@@ -43,6 +44,7 @@
     "Reliable atomic app updates and explicit Apply update / Reload."
   ],
   "tests": [
+    "Calendar: choose a date, tap Book selected day or Schedule Job, select a technician, save and verify the booking in Google Calendar.",
     "Syntax checks for quote and calendar modules; native PDF pagination and live links checked locally.",
     "Admin: open Settings, copy the team link, open it on a second device and confirm the app URL is prefilled without signing the person in.",
     "Open a TimeTree booking with photos and verify each photo actually appears, before submitting a Job Card.",

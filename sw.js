@@ -1,9 +1,9 @@
 /* Atomic app shell. Versioned assets keep open pages consistent during updates. */
-const CACHE = 'hi-service-v76-quote-acceptance';
+const CACHE = 'hi-service-v77-calendar-booking';
 const SHELL = [
-  "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-google-20261109-confirm",
+  "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-booking-20261223",
   "./quote-job-calendar.js?release=20261104-step1-query",
-  "./schedule-jobs.js?release=calendar-google-20261109",
+  "./schedule-jobs.js?release=calendar-booking-20261223",
   "./",
   "./index.html",
   "./hi-jobcards.js?release=hi-jobcards-20261105-open-fix2",
@@ -19,7 +19,7 @@ const SHELL = [
   "./hi-app-updates-v31.js?release=hi-service-v76-quote-acceptance",
   "./vendor/rrule.min.js",
   "./timetree-calendar.8f9594366230.js",
-  "./calendar.97907bc35f7c.js",
+  "./calendar.54492da72fdb.js",
   "./hi-quote-pdf.js?release=hi-service-v76-quote-acceptance",
   "./hi-smart-quotes.js?release=hi-service-v76-quote-acceptance",
   "./ops-theme.css?release=20261029",

@@ -89,6 +89,13 @@
   $('hiCalClose').onclick=()=>$('hiCalDetailCard').classList.add('hidden');
   window.addEventListener('load',function(){if(S&&S.username&&hiCan('calendar.view'))loadHiCalendar();});
   var todayRead=null,todayAt=0,todayOwner='';
+  window.hiCalendarShowBookingDay=async function(value){
+    chooseDate(new Date(value+'T12:00:00'));mode='day';$('hiCalSearch').value='';searchCache=null;searchInflight=null;todayAt=0;
+    // Discard any pre-save calendar request, then read the newly committed booking.
+    // apiGet deduplicates identical reads, so let the old request finish first.
+    var previous=inflight;generation++;if(previous)await previous.promise;
+    return loadHiCalendar(true);
+  };
   window.loadHiToday=function(){
     var who=owner();if(!hiCan('calendar.view'))return Promise.resolve();
     if(todayOwner===who&&Date.now()-todayAt<60000)return Promise.resolve();
