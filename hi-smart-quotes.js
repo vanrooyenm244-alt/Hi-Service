@@ -689,7 +689,7 @@ function wizardVisibility(){wizard.querySelectorAll('[data-wizard]').forEach(el=
 dollar('estMarkup').closest('.field').classList.add('hidden');dollar('estMarkup').value='0';dollar('estVat').value='15';dollar('estVat').disabled=true;
 dollar('estBuild').textContent='Add recipe to quote';form.querySelector('.estWarn').innerHTML='<b>Draft estimating only:</b> Final pipe and regulator sizing, permitted appliances, cylinder locations, ventilation and all applicable requirements need registered practitioner verification.';
 for(let k of ['estEmergency','estRegulator','estGeyserMode']){let e=dollar(k);if(e)(e.closest('label')||e.closest('.field'))?.classList.add('hidden');}
-const extra=document.createElement('div');extra.className='toolbar';extra.innerHTML='<button type="button" id="smartSave" class="btn primary">Save to central Quote Sheet</button><button type="button" id="smartOpen" class="btn">Open saved quote</button><button type="button" id="smartNew" class="btn">New quote</button><div id="smartCloud" class="small" role="status"></div>';dollar('estLines').before(extra);
+const extra=document.createElement('div');extra.className='toolbar';extra.innerHTML='<button type="button" id="smartSave" class="btn primary">Save draft (optional)</button><button type="button" id="smartOpen" class="btn">Open saved quote</button><button type="button" id="smartNew" class="btn">New quote</button><div id="smartCloud" class="small" role="status"></div>';dollar('estLines').before(extra);
 const catbox=document.createElement('div');catbox.className='toolbar';let cat='';catbox.innerHTML='<label class="field">Category<select id="smartCat"><option value="">All categories</option>'+groups.map(c=>'<option>'+c+'</option>').join('')+'</select></label>';dollar('estSearch').before(catbox);
 const basket=document.createElement('div');basket.id='smartBasket';basket.className='smart-basket';basket.setAttribute('aria-live','polite');dollar('estSearch').before(basket);
 
@@ -737,26 +737,76 @@ let onlineBusy=false;
 const issueHost=document.createElement('div');issueHost.id='smartIssue';issueHost.setAttribute('role','status');dollar('estXeroSend').after(issueHost);
 const refreshIssue=document.createElement('button');refreshIssue.className='btn';refreshIssue.type='button';refreshIssue.textContent='Refresh Xero acceptance status';issueHost.after(refreshIssue);
 refreshIssue.onclick=async()=>{let identity=who,doc=EST.id;try{let r=await api({action:'quoteCustomerStatus',draftId:doc});if(who===identity&&EST.id===doc)QuoteAcceptance.status(issueHost,r.quotes);}catch(e){issueHost.textContent=e.message;}};
+// One durable save path for the optional draft button and the Xero issue action.
+let centralBusy=false;
+function currentQuote(identity,snapshot){capture();return who===identity&&snapshot===JSON.stringify(EST);}
+function quoteProblems(){
+ const problems=[];
+ if(!EST.customer.trim())problems.push('Enter or select a customer.');
+ if(!EST.lines.some(x=>Number(x.qty)>0))problems.push('Add at least one item with a positive quantity.');
+ let unresolved=EST.lines.filter(missing);
+ if(unresolved.length)problems.push('Confirm price / VAT for '+unresolved.length+' item(s): '+unresolved.slice(0,4).map(x=>x.name).join('; ')+(unresolved.length>4?' …':'')+'.');
+ if(EST.guideDirty)problems.push('Recipe selections changed. Add the updated recipe or switch to Manual / other work.');
+ if(!verified())problems.push('Complete the scope checklist and tick the practitioner review.');
+ if(EST.lines.some(x=>Number(x.qty)>0)&&!unresolved.length&&totals().total<=0)problems.push('The quote total must be greater than zero.');
+ return problems;
+}
+function setQuoteBusy(busy){dollar('estShare').disabled=busy;dollar('estXeroSend').disabled=busy;dollar('smartSave').disabled=busy;}
+async function saveCentralSnapshot(identity,snapshot){
+ if(!identity)throw Error('Sign in before saving to Xero.');
+ if(!currentQuote(identity,snapshot))throw Error('Quote changed. Review the current draft.');
+ let d=JSON.parse(snapshot);
+ let r=await api({action:'hiQuoteDraftSave',draft:d});
+ if(!currentQuote(identity,snapshot))throw Error('Quote changed while saving. Review and retry.');
+ if(!r.ok||r.id!==d.id)throw Error('Storage did not confirm the quote.');
+ ready=true;savedFingerprint=snapshot;
+ dollar('smartCloud').textContent='Saved centrally · '+r.id;
+ if(r.bookId)dollar('smartCloud').dataset.book=r.bookId;
+ return r;
+}
 async function share(){
- if(onlineBusy)return;
- if(!complete()||!isSaved())return alert('Complete price, VAT and technical review, then save to the central Quote Sheet before issuing.');
- if(!confirm('Issue this reviewed Hi Service quote in the connected Xero organisation and prepare its customer PDF? No invoice will be created.'))return;
- onlineBusy=true;dollar('estShare').disabled=true;dollar('estXeroSend').disabled=true;issueHost.textContent='Verifying customer and exact quote in Xero…';
+ if(onlineBusy||centralBusy)return;
+ saveLocal();
+ let problems=quoteProblems();
+ if(problems.length||!complete()){
+  issueHost.textContent='Before sending to Xero: '+(problems.join(' ')||'Review all quote details.');
+  return;
+ }
+ let selected=hiXeroSelectedContact_&&hiXeroSelectedContact_.name.trim()===EST.customer.trim()?hiXeroSelectedContact_:null;
+ if(!confirm('Save and issue this quote for '+EST.customer+' ('+fmt(totals().total)+') in Xero, and prepare the customer PDF? '+(selected?'':'The app will find or create the matching Xero contact. ')+'No invoice will be created.'))return;
+ onlineBusy=true;setQuoteBusy(true);
  const identity=who,snapshot=JSON.stringify(EST),doc=EST.id;
+ let stage='save';
  try{
-  let contact=hiXeroSelectedContact_&&hiXeroSelectedContact_.name===EST.customer?hiXeroSelectedContact_:null;
-  if(!contact){if(!confirm('No Xero contact selected. Find or create a contact for '+EST.customer+'?'))throw Error('Select the correct contact first.');contact=await api({action:'hiXeroCreateContact',contact:{name:EST.customer,number:EST.phone}});}
-  if(who!==identity||snapshot!==JSON.stringify(EST))throw Error('Draft or account changed. Recheck before issuing.');
+  if(!isSaved()){
+   issueHost.textContent='Step 1 of 3 — saving your quote automatically…';
+   await saveCentralSnapshot(identity,snapshot);
+  }
+  if(!currentQuote(identity,snapshot))throw Error('Quote changed. Review before issuing.');
+  stage='contact';issueHost.textContent='Step 2 of 3 — confirming the Xero customer…';
+  let contact=selected||await api({action:'hiXeroCreateContact',contact:{name:EST.customer,number:EST.phone}});
+  if(!currentQuote(identity,snapshot))throw Error('Draft or account changed. Recheck before issuing.');
   if(!contact?.contactID)throw Error('Xero contact not confirmed.');
+  stage='issue';issueHost.textContent='Step 3 of 3 — creating/verifying the Xero quote…';
   let t=totals(),items=EST.lines.filter(x=>x.qty>0).map(x=>({description:x.name,quantity:Number(x.qty),unitAmount:x.basis==='incl'?Number(x.sale)/1.15:Number(x.sale)}));
   let quote={contactID:contact.contactID,clientName:EST.customer,title:'Hi Service — '+EST.work,reference:EST.id,expiryDate:EST.expiry,items,sub:t.sub,vat:t.vat,total:t.total,scope:'Work and equipment specifically listed in this quotation.',terms:'Subject to site verification, final quantities, appliance requirements and registered gas practitioner approval. Additional work or variations require a separate quotation and customer approval.'};
   let r=await api({action:'quoteCustomerIssue',draftId:doc,quote});
   if(!r.quoteID||!QuoteAcceptance.url(r.url)||!['SENT','ACCEPTED','ACCEPTANCE_PENDING'].includes(r.status))throw Error('Xero or online customer link not confirmed.');
-  if(who!==identity||snapshot!==JSON.stringify(EST))throw Error('Earlier revision issued, but this draft changed. Refresh its status; no PDF was shared.');
+  if(!currentQuote(identity,snapshot))throw Error('Earlier revision issued, but this draft changed. Refresh its status; no PDF was shared.');
   let d={...data(),acceptUrl:r.url,quoteNumber:r.quoteNumber,expiry:EST.expiry},blob=new Blob([HiQuotePdf.make(d)],{type:'application/pdf'});QuoteAcceptance.render(issueHost,r,blob,'Hi Service Quote '+r.quoteNumber+'.pdf');
- }catch(e){issueHost.textContent='Not ready to send: '+e.message+'. Retain this draft and retry or refresh status.';}finally{onlineBusy=false;dollar('estShare').disabled=false;dollar('estXeroSend').disabled=false;}
+ }catch(e){
+  if(who===identity)issueHost.textContent=stage==='save'?'Automatic save failed: '+e.message+'. Your local draft is retained. Retry Save & Send to Xero; no Xero quote was requested.':stage==='contact'?'Customer verification failed: '+e.message+'. Your quote is saved; retry the same quote.':'Xero issue not confirmed: '+e.message+'. Refresh Xero acceptance status or retry this exact quote; do not start a duplicate.';
+ }finally{onlineBusy=false;setQuoteBusy(false);}
 }
-async function central(){saveLocal();let b=dollar('smartSave');b.disabled=true;try{let snapshot=JSON.stringify(EST),identity=who;let r=await api({action:'hiQuoteDraftSave',draft:JSON.parse(snapshot)});if(who!==identity||snapshot!==JSON.stringify(EST))throw Error('Quote changed while saving. Save again.');if(!r.ok||r.id!==EST.id)throw Error('Save not acknowledged');ready=true;savedFingerprint=snapshot;dollar('smartCloud').textContent='Saved to dedicated Google Sheet · '+r.id;dollar('smartCloud').dataset.book=r.bookId;await refresh();}catch(e){dollar('smartCloud').textContent='Local draft retained; central save failed: '+String(e.message||e)}finally{b.disabled=false;}}
+async function central(){
+ if(onlineBusy||centralBusy)return;
+ saveLocal();centralBusy=true;setQuoteBusy(true);
+ let identity=who,snapshot=JSON.stringify(EST);
+ dollar('smartCloud').textContent='Saving draft…';
+ try{await saveCentralSnapshot(identity,snapshot);}
+ catch(e){if(who===identity)dollar('smartCloud').textContent='Local draft retained; central save failed: '+String(e.message||e);}
+ finally{centralBusy=false;setQuoteBusy(false);}
+}
 async function open(){try{let r=await apiGet('hiQuoteDraftList');if(!r.ok)throw Error(r.error||'Read failed');let drafts=r.drafts||[];if(!drafts.length){dollar('smartCloud').textContent='No saved quotes';return}let sel=document.createElement('select');sel.innerHTML='<option value="">Select saved draft</option>'+drafts.map((x,i)=>'<option value="'+i+'">'+escText(x.customer||x.id)+' · '+escText(String(x.updated||'').slice(0,10))+'</option>').join('');dollar('smartCloud').replaceChildren(sel);sel.onchange=()=>{if(sel.value==='')return;if(EST.lines.length&&!confirm('Open saved quote and replace current local draft?'))return;EST=drafts[Number(sel.value)].draft;setFields();saveLocal();savedFingerprint=JSON.stringify(EST);render()}}catch(e){dollar('smartCloud').textContent='Could not load saved quotes: '+e.message}}
 async function refresh(){let identity=who;try{if(!identity)return;let j=await apiGet('hiQuoteCatalog');if(who!==identity)return;if(j.ok&&Array.isArray(j.items)){catalog=j.items;ready=!!j.ready;render();search();}}catch(e){if(who===identity)dollar('smartCloud').textContent='Central catalogue unavailable. Source list retained; confirm before issuing.'}}
 function session(){let user=String(S.username||'').toLowerCase();if(user===who)return;who=user;hiXeroSelectedContact_=null;let selected=dollar('estContactSelected');if(selected)selected.textContent='No Xero contact selected';savedFingerprint='';catalog=FALLBACK.slice();ready=false;EST=blank();if(who){try{let d=JSON.parse(localStorage.getItem('hiservice-smart-quote-v2:'+who)||'null');if(d&&Array.isArray(d.lines)&&d.id)EST=d}catch(e){}}setFields();render();if(who)refresh()}
@@ -766,7 +816,7 @@ let home=document.querySelector('.hs-welcome');if(home){let g=document.createEle
 const legacyRender=estRender_;['estCustomer','estType'].forEach(k=>dollar(k).removeEventListener('change',legacyRender));estSearch_=search;estLoad_=session;estSell_=x=>x.basis==='incl'?Number(x.sale||0)/1.15:Number(x.sale||0);estNeedsPrice_=missing;estRender_=render;estSave_=saveLocal;estCustomerDoc_=()=>{preview();return dollar('estProposalPreview').innerHTML};
 dollar('estBuild').onclick=build;dollar('estClear').onclick=dollar('smartNew').onclick=()=>{if(EST.lines.length&&!confirm('Start a new quote? Save the current draft centrally first.'))return;EST=blank();setFields();saveLocal();render()};dollar('estSearch').oninput=search;dollar('smartCat').onchange=e=>{cat=e.target.value;search()};dollar('estCustom').onclick=()=>{let name=prompt('Custom item description');if(name){let category=cat||'Other';placeholder(name,category);dollar('smartVerified').checked=false;saveLocal();render()}};
 dollar('estReview').onclick=()=>{dollar('estProposalCard').classList.remove('hidden');preview();dollar('estProposalCard').scrollIntoView({behavior:'smooth'})};dollar('estPrint').onclick=download;dollar('estPrint').textContent='Download draft PDF';dollar('estShare').onclick=share;dollar('smartSave').onclick=central;dollar('smartOpen').onclick=open;
-dollar('estXeroSend').onclick=share;dollar('estXeroSend').textContent='Issue Xero quote & customer PDF';dollar('estShare').textContent='Send to customer';
+dollar('estXeroSend').onclick=share;dollar('estXeroSend').textContent='Save & Send to Xero';dollar('estShare').textContent='Prepare customer PDF & acceptance';dollar('estShare').title='Automatically saves and issues the quote in Xero if needed';
 ['estCustomer','estPhone','smartAppliance','smartRoute','estPipe','estPipeM','smartSupply','smartVerified',...wizardFields].forEach(k=>dollar(k).addEventListener('change',()=>{if(['smartAppliance','smartRoute','estPipe','estPipeM','smartSupply',...wizardFields].includes(k)){dollar('smartVerified').checked=false;EST.guideDirty=isGuided();EST.checks={};checks();dollar('smartStatus').textContent='Configuration changed. Review the recipe and update quantities before issuing.';}dollar('smartAllowance').value=dollar('smartSupply').value?2:0;saveLocal();render()}));recipeSelect.onchange=()=>{wizardVisibility();EST.guideDirty=isGuided();EST.checks={};dollar('smartVerified').checked=false;checks();saveLocal();render()};window.addEventListener('app-session-ready',()=>{session();greeting();hiXeroStatus_()});window.addEventListener('focus',()=>{session();greeting()});const origSignOut=signOut;signOut=function(){origSignOut();session();greeting()};session();search();
 let inboxButton=document.createElement('button'),inboxHost=document.createElement('div');inboxButton.className='btn';inboxButton.type='button';inboxButton.textContent='Refresh customer acceptances (admin)';dollar('smartOpen').after(inboxButton,inboxHost);inboxButton.onclick=async()=>{try{QuoteAcceptance.inbox(inboxHost,(await api({action:'quoteCustomerInbox'})).quotes);}catch(e){inboxHost.textContent=e.message;}};
 })();
