@@ -11,5 +11,5 @@ test('Hi scripts parse, new client cache and POST account/read routes included, 
  let html=read('index.html');for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
  for(let x of ['hi-smart-quotes.js','hi-quote-pdf.js','quote-acceptance-client.js','sw.js'])new vm.Script(read(x));
  assert.match(html,/api\(\{action:'userAccess'/);assert.match(html,/api\(\{action:'hiRead'/);
- assert.match(read('hi-smart-quotes.js'),/if\(!complete\(\)\|\|!isSaved\(\)\)/);assert.match(read('hi-smart-quotes.js'),/quoteCustomerIssue/);assert.match(read('sw.js'),/quote-acceptance-client.js\?release=hi-service-v75-quote-acceptance/);
+ assert.match(read('hi-smart-quotes.js'),/if\(!complete\(\)\|\|!isSaved\(\)\)/);assert.match(read('hi-smart-quotes.js'),/quoteCustomerIssue/);assert.match(read('sw.js'),/quote-acceptance-client.js\?release=hi-service-v76-quote-acceptance/);
 });

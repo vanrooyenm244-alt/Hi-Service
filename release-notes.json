@@ -1,5 +1,5 @@
 {
-  "version": "hi-service-v75-quote-acceptance",
+  "version": "hi-service-v76-quote-acceptance",
   "date": "2026-12-23",
   "changes": [
     "Shared Xero issue and revision-specific customer acceptance PDF, account permission verification by POST, and acceptance status/inbox. Requires the matching shared Apps Script backend.",
