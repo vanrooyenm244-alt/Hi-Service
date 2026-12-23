@@ -40,7 +40,14 @@
     msg.textContent='';$('hiTechOptions').textContent='';$('hiTechSummary').textContent='Choose technicians';
     form.classList.remove('hidden');loadTechs();form.scrollIntoView({behavior:'smooth',block:'start'});return true;
   }
-  button.onclick=function(){openSchedule($('hiCalJump').value);};
+  async function openWithAccessRefresh(day){
+    if(!permitted()&&S&&S.username&&S.password&&typeof loadMe==='function'){
+      document.getElementById('hiCalMsg').textContent='Checking scheduling permission…';
+      await loadMe();
+    }
+    return openSchedule(day);
+  }
+  button.onclick=function(){return openWithAccessRefresh($('hiCalJump').value);};
   window.hiOpenQuoteJob=function(job,booking){if(!openSchedule($('hiCalJump').value))return;form.quoteJobLink={job:job,booking:booking};requestId=job.bookingId;var data={customer:job.customer,site:job.site,jobNo:job.jobNo,jobType:'Site Visit',notes:booking?booking.notes:job.notes};if(booking){data.date=booking.date;data.startTime=booking.startTime;data.endTime=booking.endTime;}Object.keys(data).forEach(function(k){form.elements[k].value=data[k]||'';});['customer','site','jobNo','jobType'].forEach(function(k){form.elements[k].readOnly=true;});};
   form.querySelector('[data-cancel]').onclick=function(){if(save.disabled)return;techGeneration++;form.quoteJobLink=null;if(window.QuoteJobCalendar)QuoteJobCalendar.clear();form.classList.add('hidden');};
   form.onsubmit=async function(event){
@@ -60,7 +67,7 @@
   };
   window.HiServiceCalendarBridge={company:'Hi Service',host:'calendar',read:function(p){var a=p.action;delete p.action;return apiGet(a,p);},request:api,refresh:function(){return loadHiCalendar(true);},allowed:permitted,
     edit:async function(e){if(!openSchedule(e.date))return;editingEvent=e;requestId=e.id;form.quoteJobLink=e.jobListId?{job:{jobListId:e.jobListId}}:null;['customer','site','date','endDate','startTime','endTime','jobNo','jobType','notes'].forEach(function(k){form.elements[k].value=e[k]||'';});form.elements.allDay.checked=!!e.allDay;form.elements.repeat.value=e.recurrences&&e.recurrences.length?'keep':'none';await loadTechs();form.querySelectorAll('#hiTechOptions input').forEach(function(input){input.checked=(e.assignedUsernames||[]).indexOf(input.value)>=0;});refreshTechSummary();},
-    openCard:function(e){if(window.hiOpenJobCard)window.hiOpenJobCard(e);},newOnDay:function(day){return openSchedule(day||$('hiCalJump').value);}
+    openCard:function(e){if(window.hiOpenJobCard)window.hiOpenJobCard(e);},newOnDay:function(day){return openWithAccessRefresh(day||$('hiCalJump').value);}
   };
   var oldPermissions=window.applyHiPermissions;if(typeof oldPermissions==='function')window.applyHiPermissions=function(){oldPermissions();permissions();};
   window.addEventListener('load',permissions);window.addEventListener('app-session-ready',permissions);permissions();

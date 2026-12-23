@@ -15,12 +15,12 @@ function fixture(){
  vm.runInContext(fs.readFileSync('app-calendar-tools.js','utf8'),c);
  return {c,form,save,msg,fields,$,calls,refreshes,buttons,select:()=>selected=[chosen],reject:v=>reject=v};
 }
-test('both scheduling entry points use the selected date and open the same form',()=>{
- const f=fixture();f.$('hiCalJump').value='2026-12-30';f.$('hiScheduleNew').onclick();assert.equal(f.fields.date.value,'2026-12-30');assert.equal(f.form.classList.contains('hidden'),false);
- f.$('hiCalJump').value='2027-01-05';f.buttons.find(b=>b.textContent==='+ Book selected day').onclick();assert.equal(f.fields.date.value,'2027-01-05');
- f.c.S.role='Worker';assert.equal(f.c.HiServiceCalendarBridge.newOnDay('2027-01-06'),false);assert.match(f.$('hiCalMsg').textContent,/scheduling permission/);
+test('both scheduling entry points use the selected date and open the same form',async()=>{
+ const f=fixture();f.$('hiCalJump').value='2026-12-30';await f.$('hiScheduleNew').onclick();assert.equal(f.fields.date.value,'2026-12-30');assert.equal(f.form.classList.contains('hidden'),false);
+ f.$('hiCalJump').value='2027-01-05';await f.buttons.find(b=>b.textContent==='+ Book selected day').onclick();assert.equal(f.fields.date.value,'2027-01-05');
+ f.c.S.role='Worker';assert.equal(await f.c.HiServiceCalendarBridge.newOnDay('2027-01-06'),false);assert.match(f.$('hiCalMsg').textContent,/scheduling permission/);
 });
 test('booking sends selected technician and date to the existing calendar backend; failed save retains fields and retry ID',async()=>{
- const f=fixture();f.c.HiServiceCalendarBridge.newOnDay('2026-12-30');f.fields.customer.value='Fixture';f.fields.site.value='Fixture address';f.select();f.reject(true);await f.form.onsubmit({preventDefault(){}});assert.match(f.msg.textContent,/offline fixture/);assert.equal(f.fields.customer.value,'Fixture');assert.equal(f.form.classList.contains('hidden'),false);
+ const f=fixture();await f.c.HiServiceCalendarBridge.newOnDay('2026-12-30');f.fields.customer.value='Fixture';f.fields.site.value='Fixture address';f.select();f.reject(true);await f.form.onsubmit({preventDefault(){}});assert.match(f.msg.textContent,/offline fixture/);assert.equal(f.fields.customer.value,'Fixture');assert.equal(f.form.classList.contains('hidden'),false);
  f.reject(false);await f.form.onsubmit({preventDefault(){}});const writes=f.calls.filter(p=>p.action==='hiScheduleJob');assert.equal(writes.length,2);assert.equal(writes[0].event.id,writes[1].event.id);assert.equal(writes[1].event.date,'2026-12-30');assert.equal(writes[1].event.assignedUsernames[0],'andre-fixture');assert.deepEqual(f.refreshes,['2026-12-30']);assert.match(f.$('hiCalMsg').textContent,/Job scheduled in Google Calendar/);assert.equal(f.form.classList.contains('hidden'),true);
 });

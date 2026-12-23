@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v77-calendar-booking",
+  "version": "hi-service-v78-calendar-po",
   "date": "2026-12-23",
   "changes": [
+    "Restore Purchase Orders on the home screen for Admins; create draft orders in Xero, select suppliers and items, and retrieve the original Xero PDF. Refresh scheduling permissions on demand.",
     "Schedule Job and Book selected day open the same booking form, using the selected calendar date, showing permission errors and refreshing the booked date after saving.",
     "Shared Xero issue and revision-specific customer acceptance PDF, account permission verification by POST, and acceptance status/inbox. Requires the matching shared Apps Script backend.",
     "Hi Service smart quotes: 13 guided recipes and 78 Sheet2 selling prices; uncertain VAT marked for verification, no automatic markup.",
@@ -44,6 +45,7 @@
     "Reliable atomic app updates and explicit Apply update / Reload."
   ],
   "tests": [
+    "Admin: open Purchase Orders from Home, search for a supplier, add lines and verify draft status in Xero after a real authorised purchase.",
     "Calendar: choose a date, tap Book selected day or Schedule Job, select a technician, save and verify the booking in Google Calendar.",
     "Syntax checks for quote and calendar modules; native PDF pagination and live links checked locally.",
     "Admin: open Settings, copy the team link, open it on a second device and confirm the app URL is prefilled without signing the person in.",

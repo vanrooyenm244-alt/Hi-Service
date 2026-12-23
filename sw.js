@@ -1,9 +1,9 @@
 /* Atomic app shell. Versioned assets keep open pages consistent during updates. */
-const CACHE = 'hi-service-v77-calendar-booking';
+const CACHE = 'hi-service-v78-calendar-po';
 const SHELL = [
-  "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-booking-20261223",
+  "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-po-20261223",
   "./quote-job-calendar.js?release=20261104-step1-query",
-  "./schedule-jobs.js?release=calendar-booking-20261223",
+  "./schedule-jobs.js?release=calendar-po-20261223",
   "./",
   "./index.html",
   "./hi-jobcards.js?release=hi-jobcards-20261105-open-fix2",
@@ -25,7 +25,7 @@ const SHELL = [
   "./ops-theme.css?release=20261029",
   "./ops-theme.js?release=20261029",
   "./po-inventory.js?release=hi-service-v40-attendance-po",
-  "./purchase-orders.js?release=hi-service-v40-attendance-po",
+  "./purchase-orders.js?release=hi-service-v78-calendar-po",
   "./calendar-ui.9682a845278e.css"
 ];
 const REQUIRED = SHELL.filter(p=>/\.(?:js|css)(?:\?|$)/.test(p)||p==='./index.html'||p==='./');
