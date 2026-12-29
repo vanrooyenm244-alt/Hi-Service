@@ -1,7 +1,8 @@
 /* Atomic app shell. Versioned assets keep open pages consistent during updates. */
-const CACHE = 'hi-service-v83-customer-history';
+const CACHE = 'hi-service-v84-service-centre';
 const SHELL = [
-  "./customer-history.js?release=hi-service-v83-customer-history",
+  "./service-centre.js?release=hi-service-v84-service-centre",
+  "./customer-history.js?release=hi-service-v84-service-centre",
   "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-po-20261223",
   "./quote-job-calendar.js?release=20261104-step1-query",
   "./schedule-jobs.js?release=calendar-po-20261223",
@@ -16,7 +17,7 @@ const SHELL = [
   "./stock-categories.11473024c506.js",
   "./stock-import.js?release=hi-service-v40-attendance-po",
   "./stock-count.js",
-  "./attendance-review.js?release=hi-service-v83-customer-history",
+  "./attendance-review.js?release=hi-service-v84-service-centre",
   "./hi-app-updates-v31.js?release=hi-service-v76-quote-acceptance",
   "./vendor/rrule.min.js",
   "./timetree-calendar.8f9594366230.js",

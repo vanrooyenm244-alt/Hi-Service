@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v83-customer-history",
+  "version": "hi-service-v84-service-centre",
   "date": "2026-12-29",
   "changes": [
+    "Service Centre: central customer/site directory, confirmed equipment plans, automatic due-date reminder list and customer booking-request links. No unverified messages are automatically sent.",
     "Read-only customer/site service history from accessible central Job Cards. Dates, card references, work types and statuses are shown; asset-specific service schedules require verified migration.",
     "Calendar connection and archive status survive cached reopening; legacy cached bookings display unconfirmed status rather than an incorrect backend update warning.",
     "Timesheet approvals no longer block other entries while saving. Each review is confirmed by the server, and records refresh once after the queue finishes.",
