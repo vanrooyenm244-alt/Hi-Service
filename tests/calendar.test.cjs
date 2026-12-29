@@ -15,3 +15,13 @@ test('agenda and month show multi-day bookings, empty state and escaped customer
  const agenda=view.layout([e],new Date(2026,9,7),'agenda','data-hi-event');assert.equal((agenda.html.match(/data-hi-event/g)||[]).length,2);assert.ok(!agenda.html.includes('<img'));assert.match(agenda.html,/&lt;img/);
  const grid=view.layout([e],new Date(2026,9,7),'month','data-hi-event');assert.equal((grid.html.match(/class="cal-day/g)||[]).length,42);assert.match(view.layout([],new Date(),'agenda','data-hi-event').html,/No bookings/);
 });
+
+test('cached calendar reopening retains confirmed Google status, account name and archive warning',async()=>{
+ const storage=new Map(),elements={};function $(id){return elements[id]||(elements[id]={textContent:'',innerHTML:'',classList:{add(){}},setAttribute(){},querySelectorAll:()=>[]});}
+ let calls=0;const result={events:[{id:'fixture'}],lastImportAt:'2026-12-29T00:00:00Z',googleCalendar:{connected:true,calendarId:'calendar-fixture'},archiveWarning:'Archive warning fixture'};
+ const c={window:{addEventListener(){}},document:{getElementById:()=>null},console,Intl,Date,JSON,Promise,Set,S:{url:'fixture',username:'first'},$,hiCan:()=>true,sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},apiGet:async()=>{calls++;return result;},TimeTreeCalendar:{visible:()=>true,layout:()=>({html:'',errors:[]}),details:()=>''}};
+ vm.createContext(c);c.loadHiCalendar=(...args)=>c.window.loadHiCalendar(...args);vm.runInContext(fs.readFileSync('calendar.js','utf8'),c);
+ await c.window.loadHiCalendar();await c.window.loadHiCalendar();assert.equal(calls,1);
+ assert.match(elements.hiCalMsg.textContent,/Google Calendar connected · calendar-fixture/);assert.match(elements.hiCalMsg.textContent,/Archive warning fixture/);
+ const stored=JSON.parse([...storage.values()][0]);assert.deepEqual(stored.googleCalendar,result.googleCalendar);assert.equal(stored.archiveWarning,result.archiveWarning);
+});

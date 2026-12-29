@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v81-fast-approval",
-  "date": "2026-12-24",
+  "version": "hi-service-v82-calendar-status",
+  "date": "2026-12-29",
   "changes": [
+    "Calendar connection and archive status survive cached reopening; legacy cached bookings display unconfirmed status rather than an incorrect backend update warning.",
     "Timesheet approvals no longer block other entries while saving. Each review is confirmed by the server, and records refresh once after the queue finishes.",
     "Save & Send to Xero now automatically saves and verifies the current quote, resolves the customer and issues the same revision with progress and actionable errors. Manual Save Draft remains optional.",
     "Guided Paloma / gas installation estimating with explicit component choices, separate Gas / Plumbing / Electrical categories, visible quantities already in quote, and grouped customer PDF. Existing lines are preserved when adding a recipe.",

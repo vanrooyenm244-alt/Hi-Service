@@ -59,11 +59,11 @@
       row.append(time,name,action);box.append(row);
     });
   }
-  function status(j){return (j.googleCalendar?(j.googleCalendar.connected?'Google Calendar connected · mjflagship@gmail.com':'Google Calendar unavailable: '+j.googleCalendar.error):'Google Calendar backend update required')+(j.lastImportAt?' · TimeTree archive '+new Date(j.lastImportAt).toLocaleString():'')+(j.archiveWarning?' · '+j.archiveWarning:'');}
+  function status(j){return (j.googleCalendar?(j.googleCalendar.connected?'Google Calendar connected · '+(j.googleCalendar.calendarId||'Configured calendar'):'Google Calendar unavailable: '+(j.googleCalendar.error||'Connection not confirmed')):'Google Calendar status not yet confirmed')+(j.lastImportAt?' · TimeTree archive '+new Date(j.lastImportAt).toLocaleString():'')+(j.archiveWarning?' · '+j.archiveWarning:'');}
   window.loadHiCalendar=async function(force){
     var who=owner(),window=requestWindow(),rangeKey=window.from+'|'+window.to;$('hiCalDetailCard').classList.add('hidden');
     if(!hiCan('calendar.view')){events=[];cache=null;generation++;return;}
-    if(!cache||cache.owner!==who){cache=null;events=[];try{var saved=JSON.parse(sessionStorage.getItem(cacheKey()));if(saved&&Array.isArray(saved.events))cache={owner:who,events:saved.events,lastImportAt:saved.lastImportAt,at:0};}catch(e){}}
+    if(!cache||cache.owner!==who){cache=null;events=[];try{var saved=JSON.parse(sessionStorage.getItem(cacheKey()));if(saved&&Array.isArray(saved.events))cache={owner:who,events:saved.events,lastImportAt:saved.lastImportAt,googleCalendar:saved.googleCalendar,archiveWarning:saved.archiveWarning,at:0};}catch(e){}}
     if(cache){events=cache.events;render();renderToday();$('hiCalMsg').textContent=status(cache);}else{events=[];render();}
     if(force!==true&&cache&&cache.rangeKey===rangeKey&&Date.now()-cache.at<60000)return;
     if(inflight&&inflight.owner===who&&inflight.rangeKey===rangeKey)return inflight.promise;
@@ -71,8 +71,8 @@
     var request=(async function(){try{
       var j=await apiGet('hiCalendar',window);if(mine!==generation||who!==owner()||!hiCan('calendar.view'))return;
       if(!Array.isArray(j.events))throw Error('Invalid calendar response');
-      cache={owner:who,rangeKey:rangeKey,events:j.events,lastImportAt:j.lastImportAt,at:Date.now()};events=j.events;
-      try{sessionStorage.setItem(cacheKey(),JSON.stringify({events:j.events,lastImportAt:j.lastImportAt}));}catch(e){}
+      cache={owner:who,rangeKey:rangeKey,events:j.events,lastImportAt:j.lastImportAt,googleCalendar:j.googleCalendar,archiveWarning:j.archiveWarning,at:Date.now()};events=j.events;
+      try{sessionStorage.setItem(cacheKey(),JSON.stringify({events:j.events,lastImportAt:j.lastImportAt,googleCalendar:j.googleCalendar,archiveWarning:j.archiveWarning}));}catch(e){}
       render();renderToday();$('hiCalMsg').textContent=status(j);
     }catch(e){if(mine===generation&&who===owner())$('hiCalMsg').textContent=(cache?'Showing saved bookings · Update failed: ':'Calendar unavailable: ')+e.message;
     }finally{if(inflight&&inflight.promise===request)inflight=null;}})();
