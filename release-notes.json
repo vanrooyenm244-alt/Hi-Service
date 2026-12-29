@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v84-service-centre",
+  "version": "hi-service-v85-service-centre-qa",
   "date": "2026-12-29",
   "changes": [
+    "Isolated service centre QA mode and equipment registration without fabricated service dates. QA requests never create live calendar entries.",
     "Service Centre: central customer/site directory, confirmed equipment plans, automatic due-date reminder list and customer booking-request links. No unverified messages are automatically sent.",
     "Read-only customer/site service history from accessible central Job Cards. Dates, card references, work types and statuses are shown; asset-specific service schedules require verified migration.",
     "Calendar connection and archive status survive cached reopening; legacy cached bookings display unconfirmed status rather than an incorrect backend update warning.",
