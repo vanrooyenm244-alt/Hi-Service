@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v85-service-centre-qa",
-  "date": "2026-12-29",
+  "version": "hi-service-v86-shared-diagnostics",
+  "date": "2026-12-30",
   "changes": [
+    "Shared administrator diagnostics with individual Google workbook results and explicit quotation acceptance status.",
     "Isolated service centre QA mode and equipment registration without fabricated service dates. QA requests never create live calendar entries.",
     "Service Centre: central customer/site directory, confirmed equipment plans, automatic due-date reminder list and customer booking-request links. No unverified messages are automatically sent.",
     "Read-only customer/site service history from accessible central Job Cards. Dates, card references, work types and statuses are shown; asset-specific service schedules require verified migration.",
