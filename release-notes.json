@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v88-calendar-layout",
+  "version": "hi-service-v89-customer-journey",
   "date": "2026-12-30",
   "changes": [
+    "Public customer landing page with quote and service requests, secure accepted-quote installation date requests and manual readiness confirmation. No payment processor.",
     "Calendar controls remain visible with collapsible online requests and a pending count.",
     "Public online service request form, private Calendar inbox, preferred and alternate dates, manual capacity review, technician overlap checks, WhatsApp contact and isolated QA testing.",
     "Shared administrator diagnostics with individual Google workbook results and explicit quotation acceptance status.",

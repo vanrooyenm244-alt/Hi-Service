@@ -5,7 +5,7 @@ test('Hi Service PDF includes both service marketing and quote acceptance URL, o
  let valid='https://script.google.com/macros/s/ABC/exec?action=quoteReview&company=hi&token='+'b'.repeat(64);
  let d={customer:'Test only',date:'2026-12-23',work:'Example',lines:[{name:'Test item',qty:1}],sub:100,vat:15,total:115,complete:true,quoteNumber:'HI-TEST',acceptUrl:valid,expiry:'2027-01-06'};
  let pdf=Buffer.from(c.HiQuotePdf.make(d)).toString();
- assert.ok(pdf.includes(valid));assert.ok(pdf.includes('services.html'));assert.match(pdf,/\/Subtype \/Link/);assert.ok(!Buffer.from(c.HiQuotePdf.make({...d,acceptUrl:'https://bad.example/'})).toString().includes('bad.example'));
+ assert.ok(pdf.includes(valid));assert.ok(pdf.includes('action=customerRequest&kind=installation&company=Hi%20Service&token='));assert.ok(pdf.includes('services.html'));assert.match(pdf,/\/Subtype \/Link/);assert.ok(!Buffer.from(c.HiQuotePdf.make({...d,acceptUrl:'https://bad.example/'})).toString().includes('bad.example'));
 });
 test('Hi scripts parse, new client cache and POST account/read routes included, no issue without review and saved draft',()=>{
  let html=read('index.html');for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);

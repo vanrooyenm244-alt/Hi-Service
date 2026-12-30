@@ -17,7 +17,7 @@
   if(yy<280)start();yy-=8;txt(36,yy,data.complete?'Subtotal (excl. VAT)':'Indicative subtotal (excl. VAT)',10,true);txt(420,yy,fmt(data.sub),11,true);yy-=18;txt(36,yy,'VAT',10);txt(420,yy,fmt(data.vat),10);yy-=25;rect(36,yy-10,523,30,green);txt(47,yy,data.complete?'TOTAL':'DRAFT ESTIMATE - REVIEW REQUIRED',12,true,'1 1 1');txt(420,yy,fmt(data.total),13,true,'1 1 1');yy-=36;
   for(let l of wrap(data.complete?'Subject to site verification, final quantities, appliance requirements and registered gas practitioner approval.':'DRAFT ONLY. Prices, VAT treatment and technical requirements must be confirmed before issuing.',94)){txt(36,yy,l,9,false,muted);yy-=12}
   let approval=String(data.acceptUrl||'');if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?action=quoteReview&company=hi&token=[a-f0-9]{64}$/.test(approval)){
-   if(yy<330)start();rect(36,yy-31,523,32,green);txt(48,yy-19,'Review and accept quotation online',12,true,'1 1 1');p.links.push([36,yy-31,559,yy+1,approval]);yy-=45;if(data.expiry){txt(36,yy,'Valid until '+data.expiry,9,false,muted);yy-=15;}
+   if(yy<380)start();rect(36,yy-31,523,32,green);txt(48,yy-19,'Review and accept quotation online',12,true,'1 1 1');p.links.push([36,yy-31,559,yy+1,approval]);yy-=45;rect(36,yy-31,523,32,green);txt(48,yy-19,'Schedule installation date (after acceptance)',11,true,'1 1 1');p.links.push([36,yy-31,559,yy+1,approval.replace('action=quoteReview&company=hi','action=customerRequest&kind=installation&company=Hi%20Service')]);yy-=45;if(data.expiry){txt(36,yy,'Valid until '+data.expiry,9,false,muted);yy-=15;}
   }
   if(yy<275){start();p.cmd.splice(-3);txt(36,yy-8,'Discover our other services',12,true,green);}const bottom=53;
   rect(36,bottom,523,210,'0.91 0.95 0.92');rect(36,bottom+206,523,4,green);
@@ -27,7 +27,7 @@
   txt(49,bottom+119,'Leaks, geysers, water pressure and repairs.',9);
   txt(49,bottom+98,'SOLAR & ELECTRICAL',12,true,green);
   txt(49,bottom+83,'Solar installations, energy solutions and maintenance.',9);
-  rect(49,bottom+40,300,28,green);txt(59,bottom+50,'Explore our services & request a quote',11,true,'1 1 1');
+  rect(49,bottom+40,300,28,green);txt(59,bottom+50,'Request a quote / Book a service',11,true,'1 1 1');
   txt(49,bottom+22,'vanrooyenm244-alt.github.io/Hi-Service/services.html',8,false,muted);
   const qx=426,qy=bottom+75,sz=115/QR.length;rect(qx,qy,115,115,'1 1 1');for(let r=0;r<QR.length;r++)for(let c=0;c<QR.length;c++)if(QR[r][c])rect(qx+c*sz,qy+(QR.length-r-1)*sz,sz+.012,sz+.012,'0 0 0');txt(441,bottom+57,'Scan to explore',9,true,green);
   txt(49,bottom+7,'Gas | Plumbing | Solar | Electrical | Heat Pumps',7,false,muted);
