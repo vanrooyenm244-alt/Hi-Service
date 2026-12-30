@@ -1,11 +1,12 @@
 /* Atomic app shell. Versioned assets keep open pages consistent during updates. */
-const CACHE = 'hi-service-v89-customer-journey';
+const CACHE = 'hi-service-v90-platform-controls';
 const SHELL = [
-  "./online-booking.js?release=hi-service-v89-customer-journey",
-  "./ops-diagnostics.js?release=hi-service-v89-customer-journey",
+  "./platform-controls.js?release=hi-service-v90-platform-controls",
+  "./online-booking.js?release=hi-service-v90-platform-controls",
+  "./ops-diagnostics.js?release=hi-service-v90-platform-controls",
 
-  "./service-centre.js?release=hi-service-v89-customer-journey",
-  "./customer-history.js?release=hi-service-v89-customer-journey",
+  "./service-centre.js?release=hi-service-v90-platform-controls",
+  "./customer-history.js?release=hi-service-v90-platform-controls",
   "./quote-acceptance-client.js?release=hi-service-v76-quote-acceptance","./app-calendar-tools.js?release=calendar-po-20261223",
   "./quote-job-calendar.js?release=20261104-step1-query",
   "./schedule-jobs.js?release=calendar-po-20261223",
@@ -20,12 +21,12 @@ const SHELL = [
   "./stock-categories.11473024c506.js",
   "./stock-import.js?release=hi-service-v40-attendance-po",
   "./stock-count.js",
-  "./attendance-review.js?release=hi-service-v89-customer-journey",
+  "./attendance-review.js?release=hi-service-v90-platform-controls",
   "./hi-app-updates-v31.js?release=hi-service-v76-quote-acceptance",
   "./vendor/rrule.min.js",
   "./timetree-calendar.8f9594366230.js",
   "./calendar.6fc5ec9c748a.js",
-  "./hi-quote-pdf.js?release=hi-service-v89-customer-journey",
+  "./hi-quote-pdf.js?release=hi-service-v90-platform-controls",
   "./hi-smart-quotes.js?release=hi-service-v80-xero-autosave",
   "./ops-theme.css?release=20261029",
   "./ops-theme.js?release=20261029",
