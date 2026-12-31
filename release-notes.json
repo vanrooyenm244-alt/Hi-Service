@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v93-role-navigation",
+  "version": "hi-service-v94-calendar-resilience",
   "date": "2026-12-31",
   "changes": [
+    "Calendar resilience: malformed legacy/provider bookings no longer hide valid bookings; show a review warning without guessing missing times.",
     "Role navigation: denied or nonexistent pages no longer overwrite the resume page, hide the active screen or change the Back button; invalid saved destinations fall back to Home.",
     "Quote PDF and preview: separate VAT-exclusive category subtotals, indicative labels for unresolved prices, and safe long-description pagination. Existing Xero connection unchanged.",
     "Team capacity with configured shifts, multi-day scheduling, manual overrun/unplanned work reservations, safe equipment serial import and follow-up / verified job economics registers. No changes to R&D accounting connection.",
