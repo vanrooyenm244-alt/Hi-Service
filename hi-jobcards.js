@@ -13,7 +13,21 @@ TimeTreeCalendar.visible=function(e,company,user){
  return [user.name,user.username].some(function(n){return /^jacobus(?:\s|$)/i.test(String(n||'').trim());});
 };
 function minutes(t){if(!/^[0-9]{2}:[0-9]{2}$/.test(t||''))return null;var parts=t.split(':').map(Number);return parts[0]<24&&parts[1]<60?parts[0]*60+parts[1]:null;}
-function duration(start,end,breakMinutes){var a=minutes(start),b=minutes(end);if(a===null||b===null)return null;var total=b-a;if(total<0)total+=1440;return Math.max(0,total-(Number(breakMinutes)||0));}
+function duration(start,end,breakMinutes){var a=minutes(start),b=minutes(end);if(a===null||b===null)return null;var total=b-a;if(total<0)total+=1440;var pause=String(breakMinutes==null?'':breakMinutes).trim();var n=pause===''?0:Number(pause);if(!Number.isInteger(n)||n<0||n>total)return null;return total-n;}
+function saveJobCardWithPdf_(job,photoSnapshot,options){
+ var submitted=job.status==='SUBMITTED',popup=null;
+ if(submitted){try{popup=options.open();}catch(e){}}
+ function closePopup(){if(popup)try{popup.close();}catch(e){}}
+ return Promise.resolve().then(function(){return options.save(job);}).then(function(result){
+  if(!result||result.ok===false){closePopup();throw Error(result&&result.error||'Save failed');}
+  var message=submitted?'Job Card submitted.':'Draft saved.';
+  if(submitted){
+   if(!popup||popup.closed)message+=' PDF not opened — use Print / Save PDF.';
+   else try{options.print(job,photoSnapshot,popup);}catch(e){closePopup();message+=' PDF could not be opened — use Print / Save PDF.';}
+  }
+  return message;
+ },function(err){closePopup();throw err;});
+}
 function formatDuration(n){return n===null?'Not yet recorded':Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';}
 function el(tag,attrs,parent){var n=document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){if(k==='text')n.textContent=attrs[k];else n.setAttribute(k,attrs[k]);});if(parent)parent.appendChild(n);return n;}
 function field(box,label,value){var wrap=el('label',{'class':'field'},box);el('span',{text:label},wrap);var inp=el('input',{},wrap);inp.value=value||'';return inp;}
@@ -100,16 +114,14 @@ function open(e){
  }
 
  el('p',{'class':'msg',text:'Photo notes and source references are saved with the Job Card. Image files selected here are included in the PDF only during this session; TimeTree image import attempts to download source photos automatically; if the source is unavailable, add photos manually. Technician-selected photos are not permanently stored.'},editor);
- function exportPdf(job){
-   var w=window.open('','_blank');
-   if(!w){msg.textContent='Enable pop-ups to print or save the Job Card as PDF.';return;}
+ function exportPdf(job,photoSnapshot,w){
+   if(!w||w.closed)throw Error('PDF window unavailable');
    function escapeHtml(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
    var svc=job.sections.service;
-   var materialRows=(svc.materials||[]).map(function(x){return '<tr><td>'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.quantity)+'</td></tr>';}).join('');
    var logo=((document.querySelector('.brandLogo')||{}).src)||'';
    var pictures=['before','after'].map(function(k){
      return '<section class="photoSection"><h2>'+(k==='before'?'Before Photos':'After Photos')+'</h2><div class="photos">'+
-     (photos[k].length?photos[k].map(function(p){
+     (photoSnapshot[k].length?photoSnapshot[k].map(function(p){
        return p.dataUrl?'<figure><img alt="'+escapeHtml(p.name)+'" src="'+p.dataUrl+'"><figcaption>'+escapeHtml(p.note||'')+'</figcaption></figure>':
        '<div class="photoMissing">Image not available in this session<br>'+escapeHtml(p.name||'')+'<p>'+escapeHtml(p.note||'')+'</p></div>';
      }).join(''):'<p class="muted">No photos attached</p>')+'</div></section>';
@@ -126,18 +138,28 @@ function open(e){
    '<section class="section"><h2>Work Completed</h2><p class="value">'+escapeHtml(svc.workDescription||'Not specified')+'</p></section>'+
    '<section class="section"><h2>Materials Used</h2><table><thead><tr><th>Material / Description</th><th>Quantity</th></tr></thead><tbody>'+((svc.materials||[]).map(function(x){return '<tr><td>'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.quantity)+'</td></tr>';}).join('')||'<tr><td colspan="2">No materials recorded</td></tr>')+'</tbody></table></section>'+pictures+
    '<footer class="footer"><span>HI SERVICE SOLUTIONS</span><span>Job Card '+escapeHtml(job.number)+' — '+escapeHtml(new Date().toLocaleDateString('en-ZA'))+'</span></footer></body></html>';
-   w.document.open();w.document.write(html);w.document.close();
-   w.addEventListener('load',function(){setTimeout(function(){w.focus();w.print();},400);});
+   w.document.open();w.document.write(html);
+   var printed=false;function printOnce(){if(printed||w.closed)return;printed=true;setTimeout(function(){if(!w.closed){w.focus();w.print();}},400);}
+   w.addEventListener('load',printOnce,{once:true});w.document.close();if(w.document.readyState==='complete')printOnce();
  }
  var toolbar=el('div',{'class':'toolbar'},editor);
- var pdf=el('button',{'type':'button','class':'btn',text:'Print / Save PDF'},editor);pdf.onclick=function(){exportPdf(collect('SUBMITTED'));};
+ var pdf=el('button',{'type':'button','class':'btn',text:'Print / Save PDF'},editor);pdf.onclick=function(){var w;try{w=window.open('','_blank');exportPdf(collect('DRAFT'),snapshotPhotos(),w);}catch(e){if(w)try{w.close();}catch(ignore){}msg.textContent='PDF not opened — enable pop-ups and retry Print / Save PDF.';}};
  var save=el('button',{'type':'button','class':'btn primary',text:'Save Draft'},toolbar);
  var submit=el('button',{'type':'button','class':'btn',text:'Submit Job Card'},toolbar);
  el('button',{'type':'button','class':'btn',text:'Close'},toolbar).onclick=function(){host.classList.add('hidden');};
  function collect(status){return {id:bookingId(e),number:bookingId(e),company:'Hi Service',sourceBookingId:e.id,customer:customer.value.trim(),site:site.value.trim(),contactPerson:contact.value.trim(),contactNumber:phone.value.trim(),jobRequest:requested.value,sourceNotes:e.notes||'',date:date.value.trim(),technicians:technician.value.trim(),types:['service'],sections:{service:{equipment:Array.from(equipment.children).map(function(row){return {kind:row.children[0].value.trim(),model:row.children[1].value.trim(),serial:row.children[2].value.trim()};}).filter(function(x){return x.model||x.serial;}),workDescription:description.value,timeArrived:arrival.value,timeDeparted:departure.value,breakMinutes:Number(breakTime.value)||0,totalMinutes:duration(arrival.value,departure.value,breakTime.value),photoNotes:{before:photos.before.map(function(p){return {name:p.name||'',note:p.note||'',source:p.source||'technician'};}),after:photos.after.map(function(p){return {name:p.name||'',note:p.note||'',source:p.source||'technician'};})},materials:Array.from(items.children).map(function(row){return {name:row.children[0].value.trim(),quantity:Number(row.children[1].value)||0};}).filter(function(x){return x.name;})}},status:status};}
- function persist(status){if(status==='SUBMITTED'&&duration(arrival.value,departure.value,breakTime.value)===null){msg.textContent='Enter Time Arrived and Time Departed before submitting.';return;}if(!customer.value.trim()||!site.value.trim()||!date.value.trim()){msg.textContent='Client name, address and date are required.';return;}save.disabled=submit.disabled=true;msg.textContent='Saving Job Card…';api({action:'jobCardSave',jobCard:collect(status)}).then(function(r){if(!r||r.ok===false)throw Error(r&&r.error||'Save failed');msg.textContent=status==='SUBMITTED'?'Job Card submitted.':'Draft saved.';if(status==='SUBMITTED')exportPdf(collect(status));}).catch(function(err){msg.textContent='Could not save: '+String(err.message||err);}).finally(function(){save.disabled=submit.disabled=false;});}
+ function snapshotPhotos(){return {before:photos.before.map(function(p){return Object.assign({},p);}),after:photos.after.map(function(p){return Object.assign({},p);})};}
+ function persist(status){
+  if(save.disabled||submit.disabled)return;
+  if(status==='SUBMITTED'&&duration(arrival.value,departure.value,breakTime.value)===null){msg.textContent='Enter valid arrival/departure times and a whole-minute break not greater than time on site before submitting.';return;}
+  if(!customer.value.trim()||!site.value.trim()||!date.value.trim()){msg.textContent='Client name, address and date are required.';return;}
+  var job=collect(status),photoSnapshot=snapshotPhotos();
+  save.disabled=submit.disabled=true;msg.textContent='Saving Job Card…';
+  saveJobCardWithPdf_(job,photoSnapshot,{open:function(){return window.open('','_blank');},save:function(snapshot){return api({action:'jobCardSave',jobCard:snapshot});},print:exportPdf}).then(function(message){msg.textContent=message;}).catch(function(err){msg.textContent='Could not confirm save: '+String(err.message||err);}).finally(function(){save.disabled=submit.disabled=false;});
+ }
  save.onclick=function(){persist('DRAFT');};submit.onclick=function(){persist('SUBMITTED');};
- apiGet('jobCards',{id:bookingId(e)}).then(function(result){var old=(result.jobCards||[]).find(function(x){return x.id===bookingId(e);});if(!old){msg.textContent='New Job Card — booking details prefilled.';importTimeTreePhotos();return;}var j=old.data||{};card=j;equipment.replaceChildren();((j.sections&&j.sections.service&&j.sections.service.equipment)||[]).forEach(equipmentRow);customer.value=j.customer||e.customer;site.value=j.site||e.site;contact.value=j.contactPerson||info.contact;phone.value=j.contactNumber||info.phone;technician.value=j.technicians||e.technician;date.value=j.date||e.date;description.value=j.sections&&j.sections.service&&j.sections.service.workDescription||'';var service=j.sections&&j.sections.service||{};arrival.value=service.timeArrived||'';departure.value=service.timeDeparted||'';breakTime.value=service.breakMinutes==null?'0':String(service.breakMinutes);updateDuration();if(service.photoNotes){['before','after'].forEach(function(k){photos[k]=(service.photoNotes[k]||[]).map(function(p){return {name:p.name||'',note:p.note||'',source:p.source||'technician',dataUrl:null};});renderPhotoList(k,photoViews[k]);});}items.replaceChildren();(j.sections&&j.sections.service&&j.sections.service.materials||[]).forEach(function(x){materialRow(x.name,x.quantity);});msg.textContent='Existing Job Card loaded: '+(j.status||'DRAFT');importTimeTreePhotos();}).catch(function(err){msg.textContent='Cannot check existing Job Cards: '+String(err.message||err)+'; saving may not be available.';save.disabled=submit.disabled=true;});
+ save.disabled=submit.disabled=true;
+ apiGet('jobCards',{id:bookingId(e)}).then(function(result){var old=(result.jobCards||[]).find(function(x){return x.id===bookingId(e);});if(!old){save.disabled=submit.disabled=false;msg.textContent='New Job Card — booking details prefilled.';importTimeTreePhotos();return;}var j=old.data||{};card=j;equipment.replaceChildren();((j.sections&&j.sections.service&&j.sections.service.equipment)||[]).forEach(equipmentRow);customer.value=j.customer||e.customer;site.value=j.site||e.site;contact.value=j.contactPerson||info.contact;phone.value=j.contactNumber||info.phone;technician.value=j.technicians||e.technician;date.value=j.date||e.date;description.value=j.sections&&j.sections.service&&j.sections.service.workDescription||'';var service=j.sections&&j.sections.service||{};arrival.value=service.timeArrived||'';departure.value=service.timeDeparted||'';breakTime.value=service.breakMinutes==null?'0':String(service.breakMinutes);updateDuration();if(service.photoNotes){['before','after'].forEach(function(k){photos[k]=(service.photoNotes[k]||[]).map(function(p){return {name:p.name||'',note:p.note||'',source:p.source||'technician',dataUrl:null};});renderPhotoList(k,photoViews[k]);});}items.replaceChildren();(j.sections&&j.sections.service&&j.sections.service.materials||[]).forEach(function(x){materialRow(x.name,x.quantity);});save.disabled=submit.disabled=false;msg.textContent='Existing Job Card loaded: '+(j.status||'DRAFT');importTimeTreePhotos();}).catch(function(err){msg.textContent='Cannot check existing Job Cards: '+String(err.message||err)+'; saving may not be available.';save.disabled=submit.disabled=true;});
  host.scrollIntoView({behavior:'smooth',block:'start'});
 }
 window.hiOpenJobCard=open;

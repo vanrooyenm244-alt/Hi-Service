@@ -1,7 +1,8 @@
 {
-  "version": "hi-service-v94-calendar-resilience",
-  "date": "2026-12-31",
+  "version": "hi-service-v95-job-card-save-print",
+  "date": "2027-01-02",
   "changes": [
+    "Job Card submission: reserve the PDF window during the click, distinguish a successful save from a blocked print, print the acknowledged snapshot and reject impossible breaks. Existing records are checked before saving.",
     "Calendar resilience: malformed legacy/provider bookings no longer hide valid bookings; show a review warning without guessing missing times.",
     "Role navigation: denied or nonexistent pages no longer overwrite the resume page, hide the active screen or change the Back button; invalid saved destinations fall back to Home.",
     "Quote PDF and preview: separate VAT-exclusive category subtotals, indicative labels for unresolved prices, and safe long-description pagination. Existing Xero connection unchanged.",
